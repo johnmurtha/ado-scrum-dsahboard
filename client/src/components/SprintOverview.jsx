@@ -54,7 +54,6 @@ function PersonSprintCard({ person, staleDays }) {
       </div>
 
       <div className="person-mini-metrics">
-        <div><span className="muted">Cap/day</span><strong>{fmt(person.metrics.capacityPerDay)}</strong></div>
         <div><span className="muted">Worked</span><strong>{fmt(person.metrics.workedToDate)}h</strong></div>
         <div><span className="muted">Burned</span><strong>{fmt(person.metrics.burnedToDate)}h</strong></div>
         <div title="Hours added by increasing Remaining Work on a task"><span className="muted">Added</span><strong>{fmt(person.metrics.addedToDate)}h</strong></div>
