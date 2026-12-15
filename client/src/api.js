@@ -54,9 +54,10 @@ function mergeActivity(into, add) {
       into[person][day] ||= {};
       for (const it of items || []) {
         const key = String(it.id);
-        if (!into[person][day][key]) into[person][day][key] = { ...it, worked: 0, burned: 0 };
+        if (!into[person][day][key]) into[person][day][key] = { ...it, worked: 0, burned: 0, added: 0 };
         into[person][day][key].worked = round(into[person][day][key].worked + (it.worked || 0));
         into[person][day][key].burned = round(into[person][day][key].burned + (it.burned || 0));
+        into[person][day][key].added = round(into[person][day][key].added + (it.added || 0));
       }
     }
   }
@@ -70,8 +71,8 @@ function normalizeActivity(map) {
         Object.entries(days).map(([day, byId]) => ([
           day,
           Object.values(byId)
-            .filter((it) => it.worked > 0 || it.burned > 0)
-            .sort((a, b) => (b.worked + b.burned) - (a.worked + a.burned)),
+            .filter((it) => it.worked > 0 || it.burned > 0 || it.added > 0)
+            .sort((a, b) => (b.worked + b.burned + b.added) - (a.worked + a.burned + a.added)),
         ])),
       ),
     ])),
@@ -102,7 +103,7 @@ export function mergeDashboardChunks(chunks) {
 
   const ensurePerson = (name, capacityPerDay = 0, daysOff = []) => {
     if (!people[name]) {
-      people[name] = { name, capacityPerDay, daysOff, cells: Object.fromEntries(days.map((d) => [d, { day: d, worked: 0, burned: 0, capacity: 0, off: false }])) };
+      people[name] = { name, capacityPerDay, daysOff, cells: Object.fromEntries(days.map((d) => [d, { day: d, worked: 0, burned: 0, added: 0, capacity: 0, off: false }])) };
     }
     return people[name];
   };
@@ -118,6 +119,7 @@ export function mergeDashboardChunks(chunks) {
         if (!t) continue;
         t.worked = round(t.worked + (cell.worked || 0));
         t.burned = round(t.burned + (cell.burned || 0));
+        t.added = round(t.added + (cell.added || 0));
         if (!t.capacity) t.capacity = cell.capacity || 0;
         t.off = t.off || !!cell.off;
       }
@@ -169,6 +171,7 @@ export function mergeDashboardChunks(chunks) {
         cells,
         totalWorked: round(cells.reduce((s, x) => s + x.worked, 0)),
         totalBurned: round(cells.reduce((s, x) => s + x.burned, 0)),
+        totalAdded: round(cells.reduce((s, x) => s + x.added, 0)),
         totalCapacity: round(cells.reduce((s, x) => s + x.capacity, 0)),
       };
     }),
@@ -208,6 +211,7 @@ export function mergeDashboardChunks(chunks) {
       const cellsToDate = p.cells && days.filter((d) => !asOfDay || d <= asOfDay).map((d) => p.cells[d]);
       const workedToDate = round((cellsToDate || []).reduce((s, c) => s + c.worked, 0));
       const burnedToDate = round((cellsToDate || []).reduce((s, c) => s + c.burned, 0));
+      const addedToDate = round((cellsToDate || []).reduce((s, c) => s + c.added, 0));
       const capacityToDate = round((cellsToDate || []).reduce((s, c) => s + c.capacity, 0));
       const remainingToday = asOfDay ? round(personRemainingByDay[p.name]?.[asOfDay] || 0) : 0;
       const completedToDate = asOfDay
@@ -221,6 +225,7 @@ export function mergeDashboardChunks(chunks) {
         capacityPerDay: round(p.capacityPerDay || 0),
         workedToDate,
         burnedToDate,
+        addedToDate,
         completedToDate,
         impededToday: round(impededByPerson[p.name] || 0),
         impededTaskCount: impededCountByPerson[p.name] || 0,

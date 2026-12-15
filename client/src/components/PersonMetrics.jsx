@@ -16,6 +16,7 @@ export default function PersonMetrics({ metrics }) {
         'Capacity to date',
         'Worked to date',
         'Burned to date',
+        'Added to date',
         'Remaining today',
         'Completed to date',
         'Impeded hours',
@@ -36,6 +37,7 @@ export default function PersonMetrics({ metrics }) {
         p.capacityToDate,
         p.workedToDate,
         p.burnedToDate,
+        p.addedToDate ?? 0,
         p.remainingToday,
         p.completedToDate,
         p.impededToday,
@@ -70,6 +72,7 @@ export default function PersonMetrics({ metrics }) {
               <th className="num">Cap to date</th>
               <th className="num">Worked</th>
               <th className="num">Burned</th>
+              <th className="num" title="Hours added by increasing Remaining Work on a task">Added</th>
               <th className="num">Remaining</th>
               <th className="num">Completed</th>
               <th className="num">Impeded</th>
@@ -92,6 +95,7 @@ export default function PersonMetrics({ metrics }) {
                 <td className="num">{p.capacityToDate}</td>
                 <td className="num">{p.workedToDate}</td>
                 <td className="num">{p.burnedToDate}</td>
+                <td className="num">{p.addedToDate ?? 0}</td>
                 <td className="num">{p.remainingToday}</td>
                 <td className="num">{p.completedToDate}</td>
                 <td className="num">{p.impededToday}</td>

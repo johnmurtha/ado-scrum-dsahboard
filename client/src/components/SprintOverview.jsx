@@ -54,9 +54,9 @@ function PersonSprintCard({ person, staleDays }) {
       </div>
 
       <div className="person-mini-metrics">
-        <div><span className="muted">Cap/day</span><strong>{fmt(person.metrics.capacityPerDay)}</strong></div>
         <div><span className="muted">Worked</span><strong>{fmt(person.metrics.workedToDate)}h</strong></div>
         <div><span className="muted">Burned</span><strong>{fmt(person.metrics.burnedToDate)}h</strong></div>
+        <div title="Hours added by increasing Remaining Work on a task"><span className="muted">Added</span><strong>{fmt(person.metrics.addedToDate)}h</strong></div>
         <div><span className="muted">Impeded</span><strong>{fmt(person.metrics.impededToday)}h</strong></div>
         <div className={staleCount > 0 ? 'stale-impediment' : ''} title={staleTitle}>
           <span className="muted">Stale &gt;{staleDays} bus. {staleDays === 1 ? 'day' : 'days'}</span>
@@ -87,6 +87,7 @@ function PersonSprintCard({ person, staleDays }) {
             <Legend />
             <Bar dataKey="worked" name="Worked/day" fill="#93c5fd" />
             <Bar dataKey="burned" name="Burned/day" fill="#fdba74" />
+            <Bar dataKey="added" name="Added/day" fill="#f87171" />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -102,7 +103,7 @@ function PersonSprintCard({ person, staleDays }) {
             {taskRows.map((t) => (
               <li key={`${t.id}-${hovered.day}`}>
                 <span className="task-activity-name">#{t.id} {t.title}</span>
-                <span className="task-activity-hours">W {fmt(t.worked)}h · B {fmt(t.burned)}h · R {t.remaining == null ? '—' : `${fmt(t.remaining)}h`}</span>
+                <span className="task-activity-hours">W {fmt(t.worked)}h · B {fmt(t.burned)}h{t.added > 0 ? ` · +${fmt(t.added)}h added` : ''} · R {t.remaining == null ? '—' : `${fmt(t.remaining)}h`}</span>
               </li>
             ))}
           </ul>
@@ -167,6 +168,7 @@ export default function SprintOverview({ dashboard }) {
           label: shortDay(day),
           worked: daily?.cells?.[i]?.worked ?? 0,
           burned: daily?.cells?.[i]?.burned ?? 0,
+          added: daily?.cells?.[i]?.added ?? 0,
           tasks: personDayTaskActivity?.[p.name]?.[day] || [],
           offSprintTasks: offSprintDayTaskActivity?.[p.name]?.[day] || [],
         }));

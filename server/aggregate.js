@@ -538,7 +538,10 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
   const personTaskTouches = {};
   const personDayTaskActivity = {};
 
-  function addTaskActivity(person, day, taskId, worked, burned) {
+  // dailyAdded[dayKey][person] = Remaining Work increases on a task that day.
+  const dailyAdded = {};
+
+  function addTaskActivity(person, day, taskId, worked, burned, added = 0) {
     if (!personDayTaskActivity[person]) personDayTaskActivity[person] = {};
     if (!personDayTaskActivity[person][day]) personDayTaskActivity[person][day] = {};
     if (!personDayTaskActivity[person][day][taskId]) {
@@ -547,8 +550,12 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
         title: taskTitleById.get(taskId) || `Task ${taskId}`,
         worked: 0,
         burned: 0,
+        added: 0,
       };
     }
+    personDayTaskActivity[person][day][taskId].added = round(
+      personDayTaskActivity[person][day][taskId].added + num(added),
+    );
     personDayTaskActivity[person][day][taskId].worked = round(
       personDayTaskActivity[person][day][taskId].worked + num(worked),
     );
@@ -590,6 +597,9 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
           const key = dateKey(p.date);
           (dailyScopeAdded[key] ||= 0);
           dailyScopeAdded[key] += add;
+          (dailyAdded[key] ||= {});
+          dailyAdded[key][p.assignee] = num(dailyAdded[key][p.assignee]) + add;
+          addTaskActivity(p.assignee, key, t.id, 0, 0, add);
         }
       }
 
@@ -617,9 +627,10 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
       const cells = workingDays.map((day) => {
         const worked = num(dailyWorked[day]?.[person.name]);
         const burned = num(dailyBurned[day]?.[person.name]);
+        const added = num(dailyAdded[day]?.[person.name]);
         const off = inRanges(day, person.daysOff) || inRanges(day, teamDaysOff);
         const capacity = off ? 0 : person.capacityPerDay;
-        return { day, worked: round(worked), burned: round(burned), capacity: round(capacity), off };
+        return { day, worked: round(worked), burned: round(burned), added: round(added), capacity: round(capacity), off };
       });
       return {
         name: person.name,
@@ -627,6 +638,7 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
         cells,
         totalWorked: round(cells.reduce((s, c) => s + c.worked, 0)),
         totalBurned: round(cells.reduce((s, c) => s + c.burned, 0)),
+        totalAdded: round(cells.reduce((s, c) => s + c.added, 0)),
         totalCapacity: round(cells.reduce((s, c) => s + c.capacity, 0)),
       };
     }),
@@ -708,6 +720,7 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
       const cellsToDate = p.cells.filter((c) => c.day <= today);
       const workedToDate = round(cellsToDate.reduce((s, c) => s + c.worked, 0));
       const burnedToDate = round(cellsToDate.reduce((s, c) => s + c.burned, 0));
+      const addedToDate = round(cellsToDate.reduce((s, c) => s + c.added, 0));
       const capacityToDate = round(cellsToDate.reduce((s, c) => s + c.capacity, 0));
       const workedDays = cellsToDate.filter((c) => c.worked > 0).length;
       const burnedDays = cellsToDate.filter((c) => c.burned > 0).length;
@@ -729,6 +742,7 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
         capacityPerDay: round(p.capacityPerDay),
         workedToDate,
         burnedToDate,
+        addedToDate,
         completedToDate,
         impededToday,
         impededTaskCount,
@@ -843,9 +857,9 @@ export async function buildDashboard(client, team, iterationId, options = {}) {
           Object.entries(days).map(([day, items]) => ([
             day,
             Object.values(items)
-              .filter((it) => it.worked > 0 || it.burned > 0)
+              .filter((it) => it.worked > 0 || it.burned > 0 || it.added > 0)
               .map((it) => ({ ...it, remaining: remainingAtEndOf(pointsByTaskId.get(it.id), day) }))
-              .sort((a, b) => (b.worked + b.burned) - (a.worked + a.burned)),
+              .sort((a, b) => (b.worked + b.burned + b.added) - (a.worked + a.burned + a.added)),
           ])),
         ),
       ])),

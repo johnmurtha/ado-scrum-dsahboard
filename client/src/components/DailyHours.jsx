@@ -49,8 +49,11 @@ export default function DailyHours({ dailyHours, capacityDiag }) {
         cells.reduce((s, c) => s + (c.day <= today ? (c.burned || 0) : 0), 0),
       );
       const efficiency = workedToDate > 0 ? Math.round((burnedToDate / workedToDate) * 100) : null;
+      const addedToDate = round(
+        cells.reduce((s, c) => s + (c.day <= today ? (c.added || 0) : 0), 0),
+      );
 
-      return { ...p, cells, fullCapacity, totalWorked: workedToDate, burnedToDate, efficiency };
+      return { ...p, cells, fullCapacity, totalWorked: workedToDate, burnedToDate, addedToDate, efficiency };
     });
 
     // Only show people who actually have capacity configured for the sprint.
@@ -67,17 +70,18 @@ export default function DailyHours({ dailyHours, capacityDiag }) {
   function download() {
     const header = [
       'Person',
-      ...days.flatMap((d) => [`${shortDay(d)} Worked`, `${shortDay(d)} Burned`]),
+      ...days.flatMap((d) => [`${shortDay(d)} Worked`, `${shortDay(d)} Burned`, `${shortDay(d)} Added`]),
       'Worked to date',
       'Burned to date',
+      'Added to date',
       'Burn efficiency %',
     ];
     const rows = [header];
     for (const p of people) {
       rows.push([
         p.name,
-        ...p.cells.flatMap((c) => (c.off ? ['OFF', 'OFF'] : [c.worked, c.burned || 0])),
-        p.totalWorked, p.burnedToDate, p.efficiency == null ? '' : p.efficiency,
+        ...p.cells.flatMap((c) => (c.off ? ['OFF', 'OFF', 'OFF'] : [c.worked, c.burned || 0, c.added || 0])),
+        p.totalWorked, p.burnedToDate, p.addedToDate, p.efficiency == null ? '' : p.efficiency,
       ]);
     }
     exportCsv('daily-hours.csv', rows);
@@ -131,6 +135,7 @@ export default function DailyHours({ dailyHours, capacityDiag }) {
               {days.map((d) => <th key={d} className="num">{shortDay(d)}</th>)}
               <th className="num total">Worked<br/><span className="muted">to date</span></th>
               <th className="num total">Burned<br/><span className="muted">to date</span></th>
+              <th className="num total">Added<br/><span className="muted">to date</span></th>
               <th className="num total">Burn<br/><span className="muted">efficiency</span></th>
             </tr>
           </thead>
@@ -142,24 +147,26 @@ export default function DailyHours({ dailyHours, capacityDiag }) {
                   <td
                     key={c.day}
                     className={cellClass(c, c.day > today)}
-                    title={`${c.worked}h worked / ${c.burned || 0}h burned / ${c.capacity}h capacity`}
+                    title={`${c.worked}h worked / ${c.burned || 0}h burned / ${c.added || 0}h added / ${c.capacity}h capacity`}
                   >
                     {c.off ? '—' : (
                       <div className="hcell-split">
                         <div className="hcell-line"><span className="hcell-k">W</span><span>{round(c.worked)}</span></div>
                         <div className="hcell-line"><span className="hcell-k">B</span><span>{round(c.burned || 0)}</span></div>
+                        <div className="hcell-line"><span className="hcell-k">A</span><span>{round(c.added || 0)}</span></div>
                       </div>
                     )}
                   </td>
                 ))}
                 <td className="num total">{p.totalWorked}</td>
                 <td className="num total">{p.burnedToDate}</td>
+                <td className="num total">{p.addedToDate}</td>
                 <td className={`num total ${effClass(p.efficiency)}`}>
                   {p.efficiency == null ? '—' : `${p.efficiency}%`}
                 </td>
               </tr>
             ))}
-            {!people.length && <tr><td colSpan={days.length + 4} className="muted center">No capacity/people found.</td></tr>}
+            {!people.length && <tr><td colSpan={days.length + 5} className="muted center">No capacity/people found.</td></tr>}
           </tbody>
         </table>
       </div>
